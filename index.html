@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>SCIEZAN - Escape Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff;
+      color: #222;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #c53030;
+      color: white;
+      padding: 20px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .container {
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+    }
+    .box {
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+      background: #fafafa;
+    }
+    input, button {
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #c53030;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+    button:hover {
+      background: #a32222;
+    }
+    .hidden { display: none; }
+    img {
+      max-width: 100%;
+      margin-top: 20px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>SCIEZAN 🔑</header>
+
+  <div class="container">
+    <!-- MOT DE PASSE -->
+    <div id="login" class="box">
+      <p><strong>Indice :</strong> notre date la plus importante et la clé</p>
+      <input type="password" id="password" placeholder="Mot de passe">
+      <button onclick="checkPassword()">Entrer</button>
+      <p style="font-size:12px; color:#666;">(Mot de passe pour test : 20092019)</p>
+    </div>
+
+    <!-- JEU -->
+    <div id="game" class="box hidden">
+      <h2 id="step-title"></h2>
+      <p id="question"></p>
+      <input type="text" id="answer" placeholder="Ta réponse...">
+      <button onclick="submitAnswer()">Valider</button>
+      <p id="feedback" style="font-weight:bold; margin-top:10px;"></p>
+      <div id="reward" class="hidden">
+        <h3>🎁 Cadeau dévoilé !</h3>
+        <p>Félicitations ❤️ Voici ton cadeau pour nos 6 ans :</p>
+        <img src="bon_cadeau.png" alt="Bon Cadeau">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASSWORD = "20092019";
+
+    const puzzles = [
+      {
+        hour: 10,
+        question: "Énigme 1 (10h) : Devant ces vitrines les gens passent, à l'intérieur des lacets se lacent, un certains endroit ou nos lèvres s'enlace une fois, des bandes noir et blanc y font la loi, et les baskets s'y exposent comme des rois. Qui suis-je ?",
+        answer: "foot locker"
+      },
+      {
+        hour: 12,
+        question: "Énigme 2 (12h) : Peux-tu m'aider à traduire mon nom de famille en français ? Nom en anglais : 'pepper'.",
+        answer: "poivre"
+      },
+      {
+        hour: 14,
+        question: "Énigme 3 (14h) : Disperser plusieurs chiffres romains pour trouver la date de nos fiançailles (format : JJ/MM/AA).",
+        answer: "25/12/24"
+      },
+      {
+        hour: 16,
+        question: "Énigme 4 (16h) : Que voudrais-tu faire le plus avec moi cette année ? (aucune réponse n'est fausse)",
+        answer: "__any__"
+      },
+      {
+        hour: 18,
+        question: "Énigme 5 (18h) : Mon premier est un signe astrologique, mon second est une partie d'un humain, mon tout est le contraire de yes.",
+        answer: "leocorno"
+      }
+    ];
+
+    let currentIndex = 0;
+
+    function normalize(str) {
+      return str.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+    }
+
+    function checkPassword() {
+      const val = document.getElementById("password").value;
+      if (val === PASSWORD) {
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("game").classList.remove("hidden");
+        showPuzzle();
+      } else {
+        alert("Mot de passe incorrect !");
+      }
+    }
+
+    function showPuzzle() {
+      const now = new Date();
+      const currentHour = now.getHours();
+
+      let availableIndex = -1;
+      for (let i = 0; i < puzzles.length; i++) {
+        if (currentHour >= puzzles[i].hour) {
+          availableIndex = i;
+        }
+      }
+      if (availableIndex >= 0) {
+        currentIndex = availableIndex;
+        document.getElementById("step-title").innerText = `Énigme ${currentIndex+1}`;
+        document.getElementById("question").innerText = puzzles[currentIndex].question;
+      } else {
+        document.getElementById("step-title").innerText = "Patience...";
+        document.getElementById("question").innerText = "La première énigme sera disponible à 10h ⏳";
+      }
+    }
+
+    function submitAnswer() {
+      const userAnswer = normalize(document.getElementById("answer").value);
+      const puzzle = puzzles[currentIndex];
+      let correct = false;
+
+      if (puzzle.answer === "__any__") {
+        correct = userAnswer.length > 0;
+      } else if (normalize(puzzle.answer) === userAnswer) {
+        correct = true;
+      } else if (puzzle.answer === "25/12/24") {
+        const onlyDigits = userAnswer.replace(/\D/g,"");
+        correct = (onlyDigits === "251224" || onlyDigits === "25122024");
+      }
+
+      if (correct) {
+        document.getElementById("feedback").innerText = "✅ Bonne réponse !";
+        if (currentIndex === puzzles.length - 1) {
+          document.getElementById("reward").classList.remove("hidden");
+        } else {
+          document.getElementById("answer").value = "";
+          alert("Bravo 🎉 ! Reviens à la prochaine heure pour la suite.");
+        }
+      } else {
+        document.getElementById("feedback").innerText = "❌ Mauvaise réponse, essaie encore.";
+      }
+    }
+
+    window.onload = showPuzzle;
+  </script>
+</body>
+</html>
